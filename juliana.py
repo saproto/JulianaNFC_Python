@@ -36,9 +36,7 @@ APP_LINK = "https://github.com/Inter-Actief/JulianaNFC_Python"
 
 
 DEBUG = False
-HAS_GUI = False
 DO_KIOSK_XSET = False
-gui_app = None
 
 # RFID type targets to listen for, see https://nfcpy.readthedocs.io/en/latest/modules/clf.html#contactless-frontend
 RFID_TARGETS = ['106A', '106B', '212F']
@@ -57,10 +55,6 @@ def print_console(message, level="info"):
         logging.error(message)
     elif level == "critical":
         logging.critical(message)
-    if HAS_GUI:
-        global gui_app
-        if gui_app is not None:
-            gui_app.add_message(f"[{datetime.now():%H:%M:%S}] {message}")
 
 
 def resource_path(relative):
@@ -68,7 +62,7 @@ def resource_path(relative):
 
 
 def notify_toast(title, message, app_icon="resources/main.ico", force=False):
-    if HAS_GUI or force:
+    if force:
         from notifypy import Notify
         notification = Notify()
         notification.application_name = f"{APP_NAME} {APP_VERSION}"
@@ -267,13 +261,6 @@ def send_nfc_tag(card):
             pass
 
 
-def run_gui():
-    global gui_app
-    from gui.controller import JulianaApp
-    gui_app = JulianaApp(False)
-    gui_app.MainLoop()
-
-
 if __name__ == '__main__':
     logging.info(f"{APP_NAME} v{APP_VERSION} (By {APP_AUTHOR})")
     logging.info(f"Support: {APP_SUPPORT}\n")
@@ -286,7 +273,6 @@ if __name__ == '__main__':
         logging.info("-k   | Run in Inter-Actief cookie corner kiosk mode (unsupported)")
         sys.exit(0)
 
-    HAS_GUI = "-c" not in sys.argv
     DO_KIOSK_XSET = "-k" in sys.argv
 
     try:
@@ -299,14 +285,6 @@ if __name__ == '__main__':
         sys.exit(1)
 
     try:
-        if HAS_GUI:
-            gui_thread = threading.Thread(target=run_gui)
-            gui_thread.daemon = True
-            gui_thread.start()
-
-            while gui_app is None:
-                time.sleep(0.01)
-
         clf = nfc.ContactlessFrontend()
         reader_manager = RfidReaderManager(clf=clf, target='usb')
         reader_manager.start()
